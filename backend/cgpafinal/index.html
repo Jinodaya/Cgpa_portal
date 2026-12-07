@@ -1,0 +1,1813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CGPA Calculator</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+body{font-family:system-ui,Arial;background:#f2f5f9;margin:18px}
+table{width:100%;min-width:950px;border-collapse:collapse;background:rgb(255, 255, 255);border-radius:12px;overflow:hidden;box-shadow:0 8px 25px rgba(0,0,0,.1);}
+th,td{border:1px solid #ccc;padding:6px;text-align:center;}
+th{background:#eaf0f6;font-weight:600;}
+th.sticky{position:sticky;top:0;background:#f7f7f7}
+input.gpa{width:70px;text-align:center}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
+input[type=number]{-moz-appearance:textfield;}
+.btn{padding:10px 18px;background:linear-gradient(135deg,#67b0f9,#3d5781);color:white;border:none;border-radius:10px;cursor:pointer;font-weight:600;box-shadow:0 4px 10px rgba(0,0,0,.2);transition:.2s;}
+.btn:hover{transform:scale(1.05);}
+.btn.gray{background:#555;}
+.no-print{margin-bottom:10px}
+.hidden-col{display:none}
+.summary-table th,.summary-table td{border:1px solid #000;padding:4px;text-align:center}
+table .no-print{margin-bottom:0}
+@media print{
+  #mainToolbar{display:none !important}
+  .no-print{display:none !important}
+  table button{display:none !important}
+  .hidden-col{display:none}
+  #searchBar{display:none !important}
+  #statusBanner{display:none !important}
+  #currentBatchPill{display:none !important}
+  #viewTabs{display:none !important}
+  title{display:none}
+}
+@media print {
+    head title { display: none; }
+  }
+@media (max-width:768px){
+  table{font-size:12px;min-width:900px;}
+  input.gpa{width:50px;font-size:14px;}
+  th,td{padding:3px;}
+  h2,h3{font-size:16px;text-align:center;}
+  .no-print button,.no-print select,.no-print input[type=file]{width:100%;margin-bottom:6px;font-size:14px;}
+}
+.topHeader{position:relative;background:linear-gradient(135deg,#67b0f9,#3b63a4);color:rgb(218,219,228);padding:15px;border-radius:12px;margin-bottom:10px;}
+.collegeLogo{position:absolute;right:20px;top:15px;height:150px;}
+td[id^="cgpa"]{background:#e0f7fa;font-weight:700;color:#006064;}
+.popup-bg{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);display:none;justify-content:center;align-items:center;z-index:20;}
+.popup{background:#fff;padding:20px;border-radius:12px;width:1000px;box-shadow:0 10px 40px rgba(0,0,0,.3);}
+.popup table{width:100%;margin-bottom:10px}
+.popup input,.popup select{width:70px;text-align:center;border-radius:6px;padding:4px}
+.popup h3{text-align:center;margin-top:0}
+body.dark{background:#121212;color:#e0e0e0;}
+body.dark table{background:#1e1e1e;box-shadow:none;}
+body.dark th{background:linear-gradient(135deg,#67b0f9,#3d5781);color:#fff;}
+body.dark td{border-color:#444;}
+body.dark input,body.dark select{background:#2a2a2a;color:white;border:1px solid #555;}
+body.dark .btn{background:linear-gradient(135deg,#333,#111);}
+body.dark td[id^="cgpa"]{background:#00363a;color:#80deea;}
+.page{animation:fadeIn .4s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(15px);}to{opacity:1;transform:translateY(0);}}
+.btn.red{background:linear-gradient(135deg,#f97676,#a33d3d);}
+/* Status banner */
+#statusBanner{
+  display:none;
+  padding:10px 16px;
+  border-radius:8px;
+  margin-bottom:10px;
+  font-weight:600;
+  font-size:14px;
+}
+#statusBanner.info{background:#e3f2fd;color:#0b5ed7;border:1px solid #90caf9;}
+#statusBanner.success{background:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7;}
+#statusBanner.warning{background:#fff3e0;color:#e65100;border:1px solid #ffcc80;}
+
+/* File upload area */
+#fileArea{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  background:white;
+  border:2px dashed #90b8f0;
+  border-radius:10px;
+  padding:8px 16px;
+  cursor:pointer;
+  transition:.2s;
+}
+#fileArea:hover{border-color:#0b5ed7;background:#f0f6ff;}
+#fileArea label{cursor:pointer;font-weight:600;color:#0b5ed7;font-size:14px;}
+#csvFile{display:none;}
+#currentBatchPill{
+  display:none;
+  background:#e3f2fd;
+  color:#0b5ed7;
+  border:1px solid #90caf9;
+  border-radius:20px;
+  padding:5px 14px;
+  font-size:13px;
+  font-weight:600;
+}
+
+/* ============ Toolbar / tabs / dropdowns ============ */
+.toolbar{
+    display:flex;
+    justify-content:flex-start;
+    align-items:center;
+    flex-wrap:nowrap;
+    gap:14px;
+    margin-bottom:12px;
+    background:#fff;
+    border-radius:12px;
+    padding:8px 12px;
+    box-shadow:0 2px 10px rgba(0,0,0,.08);
+
+    overflow-x:visible;   /* change this */
+    overflow-y:visible;   /* add this */
+}
+
+.toolbar-group{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;}
+.toolbar-sep{width:1px;align-self:stretch;background:#e2e2e2;flex:0 0 auto;}
+
+.tabs{
+  display:inline-flex;background:#f2f5f9;border-radius:9px;padding:3px;gap:3px;flex:0 0 auto;
+}
+.tab-btn{
+  border:none;background:transparent;padding:8px 14px;border-radius:7px;
+  cursor:pointer;font-weight:600;font-size:12.5px;color:#444;transition:.2s;white-space:nowrap;
+}
+.tab-btn:hover:not(.active){background:#e3ecf7;}
+.tab-btn.active{
+  background:linear-gradient(135deg,#67b0f9,#3d5781);color:#fff;
+  box-shadow:0 3px 8px rgba(0,0,0,.15);
+}
+
+.btn.small{padding:8px 13px;font-size:12.5px;border-radius:8px;box-shadow:none;}
+.file-name-pill{
+  font-size:12px;color:#0b5ed7;background:#eaf2ff;padding:6px 10px;border-radius:7px;
+  max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.file-name-pill:empty{display:none;}
+
+.icon-btn{
+  width:38px;height:38px;flex:0 0 auto;border-radius:9px;border:none;background:#555;color:#fff;
+  cursor:pointer;font-size:15px;box-shadow:none;transition:.2s;
+}
+.icon-btn:hover{transform:scale(1.05);}
+
+.dropdown{position:relative;display:inline-block;flex:0 0 auto;}
+.dropdown-menu{
+    display:none;
+    position:absolute;
+    top:calc(100% + 6px);
+    right:0;
+    min-width:230px;
+    max-width:340px;
+    max-height:75vh;
+    overflow-y:auto;
+    background:#fff;
+    border-radius:12px;
+    box-shadow:0 12px 30px rgba(0,0,0,.2);
+    padding:10px;
+    z-index:9999;
+}
+.dropdown-menu.left{right:auto;left:0;}
+.dropdown-menu.show{display:block;}
+.dropdown-menu button{
+  display:flex;align-items:center;gap:8px;width:100%;text-align:left;
+  background:none;border:none;padding:9px 10px;border-radius:8px;cursor:pointer;
+  font-size:13.5px;color:#333;font-weight:500;
+}
+.dropdown-menu button:hover{background:#eef4fb;}
+.dropdown-menu button.red:hover{background:#fdeaea;color:#a33d3d;}
+.dropdown-menu .divider{height:1px;background:#e5e5e5;margin:6px 4px;}
+.dropdown-label{padding:6px 10px 2px;font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.03em;}
+.dropdown-group{display:flex;align-items:center;gap:6px;padding:4px 10px 8px;}
+.dropdown-group select{flex:1;padding:6px;border-radius:6px;border:1px solid #ccc;font-size:13px;}
+.dropdown-group button{
+  white-space:nowrap;padding:7px 12px;border-radius:6px;border:none;
+  background:linear-gradient(135deg,#67b0f9,#3d5781);color:#fff;cursor:pointer;
+  font-weight:600;font-size:12.5px;width:auto;
+}
+
+body.dark .toolbar{background:#1e1e1e;box-shadow:none;}
+body.dark .toolbar-sep{background:#3a3a3a;}
+body.dark .tabs{background:#141414;}
+body.dark .tab-btn{color:#ccc;}
+body.dark .tab-btn:hover:not(.active){background:#2a2a2a;}
+body.dark .file-name-pill{background:#123055;color:#8ec1ff;}
+body.dark .dropdown-menu{background:#242424;box-shadow:0 12px 30px rgba(0,0,0,.5);}
+body.dark .dropdown-menu button{color:#eee;}
+body.dark .dropdown-menu button:hover{background:#333;}
+body.dark .dropdown-menu .divider{background:#3a3a3a;}
+body.dark .dropdown-label{color:#888;}
+
+@media (max-width:768px){
+  .toolbar{gap:8px;padding:8px;}
+  .tab-btn{padding:7px 10px;font-size:11.5px;}
+  .btn.small{padding:7px 10px;font-size:11.5px;}
+}
+/* Arrear trigger chip (replaces the plain gray button) */
+.arrear-chip{
+  display:inline-flex;align-items:center;gap:4px;
+  background:#fff3e0;color:#e65100;border:1px solid #ffcc80;
+  border-radius:14px;padding:4px 10px;font-size:12px;font-weight:600;
+  cursor:pointer;transition:.15s;
+}
+.arrear-chip:hover{background:#ffe0b2;transform:scale(1.04);}
+body.dark .arrear-chip{background:#3a2a12;color:#ffb74d;border-color:#5a3d1a;}
+
+/* Redesigned arrear popup */
+.arrear-popup{position:relative;max-width:640px;padding:24px;}
+.popup-close{
+  position:absolute;top:14px;right:14px;background:none;border:none;
+  font-size:18px;color:#888;cursor:pointer;line-height:1;
+}
+.popup-close:hover{color:#333;}
+.arrear-header{display:flex;align-items:center;gap:12px;margin-bottom:6px;}
+.arrear-header-icon{font-size:28px;}
+.arrear-header h3{margin:0;font-size:18px;text-align:left;}
+.arrear-subtitle{font-size:12.5px;color:#777;margin-top:2px;}
+.arrear-hint{
+  color:#e65100;background:#fff3e0;padding:8px;border-radius:6px;
+  font-size:12.5px;text-align:center;margin:12px 0;
+}
+.arrear-rows{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;max-height:280px;overflow-y:auto;padding-right:4px;}
+.arrear-row-card{
+  display:flex;align-items:flex-end;gap:14px;
+  border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;background:#fafcff;
+}
+.arrear-row-card:hover{border-color:#90b8f0;}
+.arrear-field{display:flex;flex-direction:column;gap:3px;}
+.arrear-field label{font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.03em;}
+.arrear-credit-input{width:60px;text-align:center;border-radius:6px;padding:6px;border:1px solid #ccc;}
+.arrear-grade-select{width:80px;border-radius:6px;padding:6px;border:1px solid #ccc;}
+.arrear-remove-btn{
+  margin-left:auto;background:none;border:none;color:#c62828;font-size:15px;
+  cursor:pointer;padding:6px;border-radius:6px;
+}
+.arrear-remove-btn:hover{background:#fdeaea;}
+.btn-add-subject{
+  display:block;width:100%;padding:10px;margin-bottom:14px;
+  border:2px dashed #90b8f0;border-radius:10px;background:none;
+  color:#0b5ed7;font-weight:600;cursor:pointer;transition:.15s;
+}
+.btn-add-subject:hover{background:#f0f6ff;}
+.arrear-stats{
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;
+  padding:10px 14px;border-radius:10px;background:#f7f9fc;margin-bottom:16px;
+}
+.arrear-stat-line{font-size:13px;font-weight:600;}
+.arrear-stat-line.ok{color:#2e7d32;}
+.arrear-stat-line.warn{color:#e65100;}
+.arrear-gpa-preview{background:#e0f7fa;color:#006064;padding:4px 10px;border-radius:8px;}
+.arrear-footer{display:flex;align-items:center;gap:16px;}
+.arrear-cancel-link{color:#888;font-size:13px;text-decoration:none;cursor:pointer;}
+.arrear-cancel-link:hover{text-decoration:underline;}
+body.dark .arrear-row-card{background:#1a1a1a;border-color:#3a3a3a;}
+body.dark .arrear-subtitle{color:#aaa;}
+body.dark .arrear-stats{background:#1e1e1e;}
+body.dark .btn-add-subject{color:#8ec1ff;}
+/* Nested submenu inside the Print dropdown */
+.submenu-toggle{
+  display:flex;align-items:center;justify-content:space-between;width:100%;
+  background:none;border:none;padding:9px 10px;border-radius:8px;cursor:pointer;
+  font-size:13.5px;color:#333;font-weight:600;
+}
+.submenu-toggle:hover{background:#eef4fb;}
+.submenu-toggle .chevron{transition:transform .2s;font-size:11px;color:#888;}
+.submenu-toggle.open .chevron{transform:rotate(90deg);}
+.submenu-body{
+  display:none;
+  flex-direction:column;
+  padding-left:10px;
+  border-left:2px solid #e3ecf7;
+  margin:2px 0 6px 12px;
+}
+.submenu-body.open{display:flex;}
+body.dark .submenu-toggle{color:#eee;}
+body.dark .submenu-toggle:hover{background:#333;}
+body.dark .submenu-body{border-left-color:#3a3a3a;}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+
+<body>
+
+<div class="topHeader">
+  <center>
+    <h2>Velammal Engineering College</h2>
+    <h3 id="deptHeader">Department of Information Technology</h3>
+    <h3 id="batchYear">Batch: Not Selected</h3>
+    <!-- Current batch pill shown after a batch is active -->
+    <span id="currentBatchPill"></span>
+  </center>
+  <img src="logo.png" class="collegeLogo">
+</div>
+
+<!-- Status banner for load/save feedback -->
+<div id="statusBanner"></div>
+
+<!-- Search bar -->
+<div id="searchBar" style="margin-bottom:10px;display:none;">
+  <input type="text" id="searchInput" placeholder="🔍 Search by name or reg no..." 
+    style="padding:10px;border-radius:8px;border:1px solid #90b8f0;width:300px;font-size:14px;"
+    oninput="filterStudents(this.value)">
+  <button class="btn gray" onclick="clearSearch()">✕ Clear</button>
+</div>
+<div class="toolbar no-print" id="mainToolbar">
+  <!-- View switcher -->
+  <div class="tabs" id="viewTabs">
+    <button class="tab-btn active" data-mode="main" onclick="setMode('main')">Main Page</button>
+    <button class="tab-btn" data-mode="without" onclick="setMode('without')">Without Backlog</button>
+    <button class="tab-btn" data-mode="with" onclick="setMode('with')">With Backlog</button>
+  </div>
+
+  <div class="toolbar-sep"></div>
+
+  <div class="toolbar-group" id="mainControls">
+    <button class="btn small" onclick="document.getElementById('csvFile').click()">📂 CSV</button>
+    <input type="file" id="csvFile" accept=".csv,.xlsx,.xls" style="display:none">
+    <span id="fileNameLabel" class="file-name-pill"></span>
+
+    <button class="btn small" onclick="editCredits()">🎓 Credits</button>
+
+    <div class="dropdown">
+      <button class="btn small" onclick="toggleDropdown('printMenu')">🖨️ Print / Export ▾</button>
+      <div class="dropdown-menu left" id="printMenu">
+        <button id="printBtn">🖨️ Print (filled columns)</button>
+        <div class="divider"></div>
+
+        <div class="dropdown-label">Print by backlog status</div>
+        <button id="printWithoutBtn">✅ Print Without Backlog</button>
+        <button id="printWithBtn">⚠️ Print With Backlog</button>
+        <div class="divider"></div>
+        <button class="submenu-toggle" onclick="toggleSubmenu('byYearSubmenu', this)">
+          <span>📄 Print Files</span><span class="chevron">▸</span>
+        </button>
+        <div class="submenu-body" id="byYearSubmenu">
+          <button id="printYear1Btn">First Year File</button>
+          <button id="printYear2Btn">Second Year File</button>
+          <button id="printYear3Btn">Third Year File</button>
+          <button id="printYear4Btn">Fourth Year File</button>
+        </div>
+<div class="divider"></div>
+        <button class="submenu-toggle" onclick="toggleSubmenu('examYearSubmenu', this)">
+          <span>📄 Print by Year</span><span class="chevron">▸</span>
+        </button>
+        <div class="submenu-body" id="examYearSubmenu">
+          <button id="printExamYear1Btn">First Year</button>
+          <button id="printExamYear2Btn">Second Year</button>
+          <button id="printExamYear3Btn">Third Year</button>
+          <button id="printExamYear4Btn">Fourth Year</button>
+        </div>
+<div class="divider"></div>
+        <div class="dropdown-label">Print a single semester</div>
+        <div class="dropdown-group">
+          <select id="semSelect">
+            <option value="1">Sem 1</option>
+            <option value="2">Sem 2</option>
+            <option value="3">Sem 3</option>
+            <option value="4">Sem 4</option>
+            <option value="5">Sem 5</option>
+            <option value="6">Sem 6</option>
+            <option value="7">Sem 7</option>
+            <option value="8">Sem 8</option>
+          </select>
+          <button id="printSemBtn">Print</button>
+        </div>
+        <div class="divider"></div>
+
+        <button id="summaryBtn">📋 Print Class Summary</button>
+        <div class="divider"></div>
+
+        <div class="dropdown-label">Save as PDF</div>
+        <div class="dropdown-group">
+          <select id="pdfSemSelect">
+            <option value="0">All Semesters</option>
+            <option value="1">Sem 1</option>
+            <option value="2">Sem 2</option>
+            <option value="3">Sem 3</option>
+            <option value="4">Sem 4</option>
+            <option value="5">Sem 5</option>
+            <option value="6">Sem 6</option>
+            <option value="7">Sem 7</option>
+            <option value="8">Sem 8</option>
+          </select>
+          <button onclick="saveAsPDF()">📄 Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar-group" style="margin-left:auto;">
+    <button class="icon-btn" onclick="toggleDark()" title="Toggle dark mode">🌙</button>
+
+    <div class="dropdown">
+      <button class="btn gray small" onclick="toggleDropdown('accountMenu')">⚙️ Account ▾</button>
+      <div class="dropdown-menu" id="accountMenu">
+        <button onclick="toggleDropdown('accountMenu');clearAllData()">🗑️ Clear Data</button>
+        <div class="divider"></div>
+        <button onclick="window.location.href='change-password.html'">🔑 Change Password</button>
+        <div class="divider"></div>
+        <button class="red" onclick="logout()">🚪 Logout</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="mainPage" class="page" style="overflow:auto">
+  <table id="gpaTable"></table>
+</div>
+<div id="withoutPage" class="page" style="display:none;overflow:auto">
+  <table id="gpaTableWithout"></table>
+</div>
+<div id="withPage" class="page" style="display:none;overflow:auto">
+  <table id="gpaTableWith"></table>
+</div>
+
+<!-- Arrear Popup -->
+<div class="popup-bg" id="arrearPopup">
+  <div class="popup arrear-popup">
+    <button class="popup-close" onclick="closePopup()" title="Close">✕</button>
+    <div class="arrear-header">
+      <div class="arrear-header-icon">🎓</div>
+      <div>
+        <h3 id="arrearTitle">Clearing Arrear</h3>
+        <div class="arrear-subtitle" id="arrearSubtitle">Student · Reg No</div>
+      </div>
+    </div>
+
+    <p class="arrear-hint">⚠️ If a subject has 0 credits, do not enter it here.</p>
+
+    <div id="arrearRows" class="arrear-rows"></div>
+
+    <button class="btn-add-subject" onclick="addArrearRow()">+ Add Subject</button>
+
+    <div class="arrear-stats">
+      <div class="arrear-stat-line" id="arrearCreditLine">Credits entered: 0 / 0</div>
+      <div class="arrear-stat-line arrear-gpa-preview" id="arrearGpaPreview">New Semester GPA: —</div>
+    </div>
+
+    <div class="arrear-footer">
+      <button class="btn" onclick="calculateArrearGPA()">Apply &amp; Save</button>
+      <a href="javascript:void(0)" class="arrear-cancel-link" onclick="closePopup()">Cancel</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const SEM_COUNT = 8;
+let SEM_CREDITS = Array(SEM_COUNT).fill(0);
+const LAST_BATCH_KEY = 'cgpa_last_batch'; // stores only the last batch name
+let students = [];
+let mode = 'main';
+let table = document.getElementById('gpaTable');
+const GRADE_SCALE_OLD = {
+  GRADE_POINTS: { O:10, "A+":9, A:8, "B+":7, B:6, C:5 },
+  GRADES: ["O","A+","A","B+","B","C"]
+};
+const GRADE_SCALE_NEW = {
+  GRADE_POINTS: { S:10, "A+":9, A:8, "B+":7, B:6.5, "C+":6, C:5 },
+  GRADES: ["S","A+","A","B+","B","C+","C"]
+};
+const NEW_SCALE_START_YEAR = 2025;
+
+function getGradeScale() {
+  const batchName = getBatch();
+  const match = batchName.match(/(\d{4})/);
+  const startYear = match ? parseInt(match[1]) : 0;
+  return startYear >= NEW_SCALE_START_YEAR ? GRADE_SCALE_NEW : GRADE_SCALE_OLD;
+}
+let currentArrearStudent = null, currentArrearSemester = null;
+
+const SERVER_URL = 'http://localhost:3000';
+
+// ============================================================
+// DROPDOWN MENUS
+// ============================================================
+function toggleDropdown(id) {
+  document.querySelectorAll('.dropdown-menu').forEach(m => {
+    if (m.id !== id) m.classList.remove('show');
+  });
+  document.getElementById(id).classList.toggle('show');
+}
+function toggleSubmenu(id, btn) {
+  const body = document.getElementById(id);
+  const isOpen = body.classList.contains('open');
+  // Close any other open submenu first, so only one is expanded at a time.
+  document.querySelectorAll('.submenu-body.open').forEach(b => b.classList.remove('open'));
+  document.querySelectorAll('.submenu-toggle.open').forEach(b => b.classList.remove('open'));
+  if (!isOpen) {
+    body.classList.add('open');
+    btn.classList.add('open');
+  }
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.dropdown')) {
+    document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.remove('show'));
+  }
+});
+
+// ============================================================
+// STATUS BANNER
+// ============================================================
+function showStatus(msg, type = 'info', duration = 3000) {
+  const el = document.getElementById('statusBanner');
+  el.textContent = msg;
+  el.className = type;
+  el.style.display = 'block';
+  if (duration > 0) setTimeout(() => { el.style.display = 'none'; }, duration);
+}
+
+// ============================================================
+// AUTH
+// ============================================================
+async function checkAuth() {
+  try {
+    const res = await fetch(`${SERVER_URL}/auth/check-session`, { credentials: "include" });
+    const data = await res.json();
+    if (!data.loggedIn) { window.location.href = "mainlogin.html"; return false; }
+    
+    // Update department header
+   if (data.user.department) {
+  const deptNames = {
+    'IT': 'Information Technology',
+    'CSE': 'Computer Science and Engineering',
+    'ECE': 'Electronics and Communication Engineering',
+    'EEE': 'Electrical and Electronics Engineering',
+    'MECH': 'Mechanical Engineering',
+    'CIVIL': 'Civil Engineering',
+    'CSECS': 'Computer Science and Engineering (Cyber Security)',
+    'AIDS': 'Artificial Intelligence and Data Science',
+    'MBA': 'Master of Business Administration',
+    'AUTOMOBILES': 'Automobile Engineering',
+    'E&I': 'Electronics and Instrumentation Engineering'
+  };
+  const fullName = deptNames[data.user.department] || data.user.department;
+  document.getElementById('deptHeader').textContent = `Department of ${fullName}`;
+} 
+    
+    return true;
+  } catch (e) {
+    console.error("Auth check failed:", e);
+    return false;
+  }
+}
+
+async function logout() {
+  await fetch(`${SERVER_URL}/auth/logout`, {
+    method: "POST",
+    credentials: "include"
+  });
+  window.location.href = "mainlogin.html";
+}
+
+// ============================================================
+// GET CURRENT BATCH NAME
+// ============================================================
+function getBatch() {
+  return document.getElementById('batchYear').textContent.replace('Batch: ', '').trim();
+}
+
+function setBatch(name) {
+  document.getElementById('batchYear').textContent = `Batch: ${name}`;
+  const pill = document.getElementById('currentBatchPill');
+  pill.textContent = `📋 Active: ${name}`;
+  pill.style.display = 'inline-block';
+  // Remember last worked batch
+  localStorage.setItem(LAST_BATCH_KEY, name);
+}
+
+// ============================================================
+// SAVE TO SERVER
+// ============================================================
+function mergeStudents(serverStudents, localStudents) {
+
+    const merged = [];
+
+    localStudents.forEach(local => {
+
+        const server = serverStudents.find(
+            s => s.reg_no === local.reg_no
+        );
+
+        if (server) {
+
+            merged.push({
+
+                ...server,
+
+                ...local,
+
+                gpas: local.gpas.map((g, i) =>
+                  g !== undefined ? g : (server.gpas && server.gpas[i] !== undefined ? server.gpas[i] : null)
+                )
+
+            });
+
+        } else {
+
+            merged.push(local);
+
+        }
+
+    });
+
+    return merged;
+}
+
+let saveTimer = null;
+let saveInProgress = Promise.resolve();
+
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => save(), 250);
+}
+
+async function save() {
+  const batch = getBatch();
+  if (!batch || batch === 'Not Selected') return;
+
+  const payload = {
+    students: students.map(student => ({ ...student, gpas: [...student.gpas] })),
+    credits: [...SEM_CREDITS]
+  };
+
+  saveInProgress = saveInProgress.then(async () => {
+    try {
+      const addRes = await fetch(`${SERVER_URL}/batch/add`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ batch })
+      });
+      if (!addRes.ok) throw new Error('Could not create or find batch');
+
+      const res = await fetch(`${SERVER_URL}/batch/save/${encodeURIComponent(batch)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`Save failed (${res.status})`);
+
+      localStorage.setItem(`cgpa_batch_${batch}`, JSON.stringify(payload));
+      console.log("Saved to server.");
+    } catch(e) {
+      console.warn("Server save failed, falling back to localStorage", e);
+      localStorage.setItem(`cgpa_batch_${batch}`, JSON.stringify(payload));
+    }
+  });
+
+  return saveInProgress;
+}
+
+// ============================================================
+// LOAD FROM SERVER (for a specific batch name)
+// ============================================================
+async function loadBatchFromServer(batch) {
+    console.log("loadBatchFromServer called with:", batch);
+  try {
+    const res = await fetch(`${SERVER_URL}/batch/load/${encodeURIComponent(batch)}`, {
+      credentials: "include"
+    });
+    if (!res.ok) return false;
+
+    const data = await res.json();
+    if (data.students && data.students.length > 0) {
+      students = data.students;
+      SEM_CREDITS = data.credits || Array(SEM_COUNT).fill(0);
+      return true;
+    }
+    return false;
+  } catch(e) {
+    console.warn("Could not load from server:", e);
+    return false;
+  }
+}
+
+// Fallback: load from localStorage for this batch
+function loadBatchFromLocal(batch) {
+  const raw = localStorage.getItem(`cgpa_batch_${batch}`);
+  if (!raw) return false;
+  try {
+    const data = JSON.parse(raw);
+    students = data.students || [];
+    SEM_CREDITS = data.credits || Array(SEM_COUNT).fill(0);
+    return students.length > 0;
+  } catch(e) { return false; }
+}
+// ============================================================
+// PAGE LOAD — restore last worked batch automatically
+// ============================================================
+window.onload = async function() {
+  const isAuth = await checkAuth();
+  if (!isAuth) return;
+
+  // Try to restore the last batch the staff was working on
+  const lastBatch = localStorage.getItem(LAST_BATCH_KEY);
+  if (lastBatch) {
+    setBatch(lastBatch);
+    showStatus(`Restoring your last session: ${lastBatch}…`, 'info', 0);
+
+    const loaded = await loadBatchFromServer(lastBatch)
+                || loadBatchFromLocal(lastBatch);
+
+    if (loaded) {
+      renderTable();
+      showStatus(`✅ Previous data loaded for batch: ${lastBatch}`, 'success');
+    } else {
+      showStatus(`No previous data found for ${lastBatch}. Please upload a CSV file.`, 'warning');
+    }
+  } else {
+    showStatus('👆 Please choose a CSV file to get started.', 'info', 0);
+  }
+
+  // Auto-save every 30 seconds
+  setInterval(() => {
+    if (students.length > 0) save();
+  }, 30000);
+};
+
+// ============================================================
+// CSV FILE UPLOAD — extract batch from filename, load existing data first
+// ============================================================
+document.getElementById('csvFile').onchange = async function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  // Allow selecting the same CSV again
+document.getElementById("csvFile").value = "";
+
+  document.getElementById('fileNameLabel').textContent = file.name;
+
+const raw = file.name.replace('.csv','');
+const m = raw.match(/([A-Za-z]+)(20\d{2})-(20\d{2})/);
+const batchName = m ? `${m[1].toUpperCase()}${m[2]}-${m[3]}` : raw;
+
+// Clear old data BEFORE loading new batch
+// Clear old data BEFORE loading new batch
+students = [];
+SEM_CREDITS = Array(SEM_COUNT).fill(0);
+setBatch(batchName);
+renderTable(); // show empty table while loading
+
+console.log("Batch set to:", batchName);
+console.log("Students cleared:", students.length);
+
+showStatus(`Checking server for existing data for ${batchName}…`, 'info', 0);
+await loadBatchFromServer(batchName);
+
+if (students.length === 0) {
+    loadBatchFromLocal(batchName);
+}
+
+
+function makeStudents(rows) {
+    return rows.slice(1)
+      .map((row, index) => {
+        const p = Array.isArray(row) ? row : (row.includes(';') ? row.split(';') : row.split(','));
+        const regNo = String(p[1] ?? '').trim();
+        const name = String(p[2] ?? '').trim();
+
+        // Ignore headers and metadata rows such as "BATCH I;;".
+        if (!regNo || !name || !/^\d+$/.test(regNo)) return null;
+
+        return {
+            s_no:Number(p[0]) || index+1,
+            reg_no:regNo,
+            name,
+            section:String(p[3] ?? '').trim(),
+            gpas:Array(SEM_COUNT).fill(null),
+            arrear:false,
+            class:'',
+            cgpa:''
+        };
+      })
+      .filter(Boolean);
+}
+
+async function importStudentRows(rows) {
+    const csvStudents = makeStudents(rows);
+
+    const merged = [];
+
+csvStudents.forEach(csv => {
+
+    const existing = students.find(s => s.reg_no === csv.reg_no);
+
+    if (existing) {
+
+        existing.s_no = csv.s_no;
+        existing.name = csv.name;
+        existing.section = csv.section;
+
+        merged.push(existing);
+
+    } else {
+
+        merged.push(csv);
+
+    }
+
+});
+
+students = merged;
+
+    renderTable();
+    await save();
+
+    showStatus(
+      `✅ Student file synchronized. Total Students : ${students.length}`,
+        "success"
+    );
+  }
+
+  const reader = new FileReader();
+  const isExcel = /\.(xlsx|xls)$/i.test(file.name);
+
+  reader.onload = async function(ev) {
+    try {
+      if (isExcel) {
+        if (typeof XLSX === 'undefined') throw new Error('Excel parser is unavailable');
+        const workbook = XLSX.read(ev.target.result, { type: 'array' });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+        await importStudentRows(rows);
+      } else {
+        const rows = ev.target.result
+          .replace(/\r/g, '')
+          .split('\n')
+          .filter(r => r.trim());
+        await importStudentRows(rows);
+      }
+    } catch (error) {
+      console.error('Student file import failed:', error);
+      showStatus(`Could not read ${file.name}. Check its columns and format.`, 'warning', 0);
+    }
+  };
+
+  if (isExcel) reader.readAsArrayBuffer(file);
+  else reader.readAsText(file);
+
+};
+
+// ============================================================
+// CLEAR ALL DATA
+// ============================================================
+function clearAllData() {
+  if (confirm("⚠️ Are you sure you want to clear ALL data for the current batch?")) {
+    const reconfirm = prompt('Type "DELETE" to confirm:');
+    if (reconfirm === "DELETE") {
+      students = [];
+      SEM_CREDITS = Array(SEM_COUNT).fill(0);
+      renderTable();
+      save();
+      localStorage.removeItem(`cgpa_batch_${getBatch()}`);
+      alert("All data cleared!");
+    } else {
+      alert("Cancelled! Data is safe. ✅");
+    }
+  }
+}
+// Calculate CGPA up to a specific semester
+function calcCgpaUpTo(student, upToSem) {
+  const gpas = student.gpas.slice(0, upToSem);
+  if (gpas.some(g => g === 0)) return '';
+  let pts = 0, cr = 0;
+  gpas.forEach((g, j) => {
+    if (g != null && SEM_CREDITS[j]) {
+      pts += Math.round(g * SEM_CREDITS[j] * 100) / 100;
+      cr += SEM_CREDITS[j];
+    }
+  });
+  if (!cr) return '';
+  const raw = pts / cr;
+  const three = Math.floor(raw * 1000) / 1000;
+  return (Math.round(three * 100) / 100).toFixed(2);
+}
+
+// Get class based on recalculated CGPA
+function calcClassUpTo(student, upToSem) {
+  const cgpa = calcCgpaUpTo(student, upToSem);
+  if (!cgpa) return '';
+  const c = parseFloat(cgpa);
+  if (c > 8.5 && !student.arrear) return 'First Class with Distinction';
+  if (c > 6.5) return 'First Class';
+  return 'Second Class';
+}
+
+// ============================================================
+// AVERAGE COLUMN
+// If the student has only 1 semester of GPA entered (within the
+// range being printed), show that semester's GPA as the "Average".
+// If 2 or more semesters are entered, show the weighted CGPA instead.
+// ============================================================
+function calcAverageUpTo(student, upToSem) {
+  const limit = upToSem || SEM_COUNT;
+  const filled = student.gpas.slice(0, limit).filter(g => g != null);
+  if (filled.length === 0) return '';
+  if (filled.length === 1) {
+    return filled[0].toFixed(2);
+  }
+  return calcCgpaUpTo(student, limit);
+}
+
+// A single student's "average" figure — unlike calcAverageUpTo(), this does
+// NOT blank out students who have a failed (0) semester; they're still
+// counted using their real points. 1 semester entered -> that GPA.
+// 2+ semesters entered -> weighted CGPA (including any 0-grade semesters
+// in the weighting). Bounded to the first `upToSem` semesters.
+function calcStudentAverageInclFailedUpTo(student, upToSem) {
+  const limit = upToSem || SEM_COUNT;
+  const filled = student.gpas.slice(0, limit).filter(g => g != null);
+  if (filled.length === 0) return null;
+  if (filled.length === 1) return filled[0];
+
+  let pts = 0, cr = 0;
+  student.gpas.slice(0, limit).forEach((g, j) => {
+    if (g != null && SEM_CREDITS[j]) {
+      pts += g * SEM_CREDITS[j];
+      cr += SEM_CREDITS[j];
+    }
+  });
+  return cr ? pts / cr : null;
+}
+
+// Whole-class average (bounded to the first `upToSem` semesters): mean of
+// every student's individual average figure above (failed/backlog
+// students are included, not skipped).
+function calcClassAverageUpTo(upToSem) {
+  const vals = students.map(st => calcStudentAverageInclFailedUpTo(st, upToSem)).filter(v => v != null);
+  if (!vals.length) return '';
+  return (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2);
+}
+
+// Whole-class average across ALL semesters.
+function calcClassAverage() {
+  return calcClassAverageUpTo(SEM_COUNT);
+}
+
+// ============================================================
+// PDF EXPORT
+// ============================================================
+async function saveAsPDF() {
+  const { jsPDF } = window.jspdf;
+  const selected = parseInt(document.getElementById('pdfSemSelect').value);
+  const upToSem = selected === 0 ? SEM_COUNT : selected;
+  const doc = new jsPDF('l', 'mm', 'a4');
+  doc.setFontSize(16);
+  doc.setFont('helvetica', 'bold');
+  doc.text("Velammal Engineering College", 148, 15, { align: 'center' });
+  doc.setFontSize(13);
+  doc.text(document.getElementById('deptHeader').textContent, 148, 23, { align: 'center' });
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'normal');
+  doc.text(document.getElementById('batchYear').textContent, 148, 30, { align: 'center' });
+
+  const semHeaders = Array.from({length: upToSem}, (_, i) => `Sem${i+1}`);
+  const headers = [['S.No','Reg No','Name','Sec', ...semHeaders, 'CGPA','Class','Arrear']];
+
+  const rows = students.map(st => {
+    const cgpa = upToSem === SEM_COUNT ? (st.cgpa || '') : calcCgpaUpTo(st, upToSem);
+    const cls = upToSem === SEM_COUNT ? (st.class || '') : calcClassUpTo(st, upToSem);
+    return [
+      st.s_no,
+      st.reg_no,
+      st.name,
+      st.section,
+      ...st.gpas.slice(0, upToSem).map(g => g ?? ''),
+      cgpa,
+      cls,
+      st.arrear ? 'Yes' : 'No'
+    ];
+  });
+
+  const cgpaColIndex = 4 + upToSem;
+  const totalCols = cgpaColIndex + 3; // CGPA, Class, Arrear
+
+  // Overall class average (total average), not per-student — follows the
+  // same rule as everywhere else: 1 sem entered -> that GPA, 2+ sems -> CGPA.
+  const classAvg = calcClassAverageUpTo(upToSem);
+  const footRow = [[
+    { content: 'Class Average', colSpan: cgpaColIndex, styles: { halign: 'right', fontStyle: 'bold' } },
+    { content: classAvg, styles: { fontStyle: 'bold', fillColor: [255,249,196], textColor: [130,100,0] } },
+    { content: '', colSpan: totalCols - cgpaColIndex - 1 }
+  ]];
+
+  doc.autoTable({
+    head: headers,
+    body: rows,
+    foot: footRow,
+    showFoot: 'lastPage',
+    startY: 35,
+    styles: { fontSize: 7, cellPadding: 2, halign: 'center' },
+    footStyles: { fillColor: [255,255,255], textColor: [0,0,0], lineWidth: 0.2 },
+    columnStyles: { 2: { halign: 'left', cellWidth: 35 } },
+    alternateRowStyles: { fillColor: [240,244,255] },
+    didParseCell: function(data) {
+      if (data.section === 'body' && data.column.index === cgpaColIndex) {
+        data.cell.styles.fillColor = [224,247,250];
+        data.cell.styles.textColor = [0,96,100];
+        data.cell.styles.fontStyle = 'bold';
+      }
+    }
+  });
+
+  const pageCount = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.setTextColor(150);
+    doc.text(
+      `Page ${i} of ${pageCount} | Generated on ${new Date().toLocaleDateString()}`,
+      148, doc.internal.pageSize.height - 5, { align: 'center' }
+    );
+  }
+
+  const semLabel = upToSem === SEM_COUNT ? 'All' : `Sem1-${upToSem}`;
+  doc.save(`CGPA_Report_${getBatch()}_${semLabel}.pdf`);
+}
+
+// ============================================================
+// MODE SWITCHING
+// ============================================================
+function setMode(m) {
+  mode = m;
+  document.getElementById('mainPage').style.display = 'none';
+  document.getElementById('withoutPage').style.display = 'none';
+  document.getElementById('withPage').style.display = 'none';
+
+  if (m === 'main') {
+    table = document.getElementById('gpaTable');
+    let p = document.getElementById('mainPage');
+    p.style.display = 'block';
+    p.classList.remove('page'); void p.offsetWidth; p.classList.add('page');
+  }
+  if (m === 'without') {
+    table = document.getElementById('gpaTableWithout');
+    let p = document.getElementById('withoutPage');
+    p.style.display = 'block';
+    p.classList.remove('page'); void p.offsetWidth; p.classList.add('page');
+  }
+  if (m === 'with') {
+    table = document.getElementById('gpaTableWith');
+    let p = document.getElementById('withPage');
+    p.style.display = 'block';
+    p.classList.remove('page'); void p.offsetWidth; p.classList.add('page');
+  }
+
+  document.getElementById('mainControls').style.display = (m === 'main') ? 'flex' : 'none';
+
+  document.querySelectorAll('#viewTabs .tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === m);
+  });
+
+  renderTable();
+}
+
+// ============================================================
+// RENDER TABLE
+// ============================================================
+function renderTable() {
+  table.innerHTML = '';
+  const thead = document.createElement('thead');
+  const tr = document.createElement('tr');
+  ['S.No','Reg No','Name','Section'].forEach(h => {
+    const th = document.createElement('th'); th.textContent = h; th.className = 'sticky'; tr.appendChild(th);
+  });
+  for (let s = 1; s <= SEM_COUNT; s++) {
+    const th = document.createElement('th'); th.textContent = 'Sem ' + s; th.className = 'sticky'; th.dataset.sem = s; tr.appendChild(th);
+  }
+  const trailingHeaders = mode === 'without' ? ['CGPA','Class'] : ['CGPA','Class','Arrear'];
+  trailingHeaders.forEach(h => {
+    const th = document.createElement('th'); th.textContent = h; th.className = 'sticky'; tr.appendChild(th);
+  });
+  thead.appendChild(tr); table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  let displaySerial = 0;
+  students.forEach((st, ri) => {
+    if (mode === 'without' && hasBacklog(st)) return;
+    if (mode === 'with' && !hasBacklog(st)) return;
+    displaySerial++;
+
+    const row = document.createElement('tr');
+    [mode === 'main' ? st.s_no : displaySerial, st.reg_no, st.name, st.section].forEach((v, i) => {
+  const td = document.createElement('td'); 
+  td.textContent = v; 
+  if (i === 2) td.style.textAlign = 'left'; // name column
+  row.appendChild(td);
+});
+
+    for (let s = 0; s < SEM_COUNT; s++) {
+      const td = document.createElement('td');
+      td.dataset.sem = s + 1;
+      if (mode === 'main') {
+        const inp = document.createElement('input');
+        inp.type = 'number'; inp.className = 'gpa';
+        inp.min = 0; inp.max = 10; inp.step = 0.01;
+        inp.value = st.gpas[s] ?? '';
+        inp.dataset.r = ri; inp.dataset.s = s + 1;
+
+        inp.oninput = e => {
+          const v = parseFloat(e.target.value);
+          if (v > 10) { alert('GPA cannot exceed 10'); e.target.value = ''; return; }
+          st.gpas[s] = isFinite(v) ? v : null;
+          if (v === 0) st.arrear = true;
+          updateGrades(ri);
+        };
+        inp.onchange = () => { scheduleSave(); };
+        inp.onkeydown = e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const next = document.querySelector(`input[data-r='${ri+1}'][data-s='${s+1}']`);
+            if (next) next.focus();
+          }
+        };
+        td.appendChild(inp);
+      } else {
+        td.textContent = st.gpas[s] ?? '';
+      }
+
+      if (st.gpas[s] === 0 && mode === 'with') {
+        td.textContent = '';
+        const chip = document.createElement('span');
+        chip.className = 'arrear-chip no-print';
+        chip.textContent = '⚠ Arrear';
+        chip.title = 'Click to clear this arrear';
+        chip.onclick = () => openArrearPopup(ri, s);
+        td.appendChild(chip);
+      }
+      row.appendChild(td);
+    }
+
+    const tdCg = document.createElement('td'); tdCg.id = 'cgpa-' + ri; tdCg.textContent = st.cgpa || ''; row.appendChild(tdCg);
+    const tdCl = document.createElement('td'); tdCl.id = 'class-' + ri; tdCl.textContent = st.class || ''; row.appendChild(tdCl);
+
+    if (mode !== 'without') {
+      const tdAr = document.createElement('td');
+      if (mode === 'main') {
+        const chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = st.arrear;
+        chk.onchange = e => { st.arrear = e.target.checked; updateGrades(ri); scheduleSave(); };
+        tdAr.appendChild(chk);
+      } else {
+        tdAr.textContent = hasBacklog(st) ? 'Yes' : 'No';
+      }
+      row.appendChild(tdAr);
+    }
+    tbody.appendChild(row);
+  });
+  table.appendChild(tbody);
+
+  if (mode === 'main') {
+    const tfoot = document.createElement('tfoot');
+    const semRow = document.createElement('tr');
+    const lbl = document.createElement('td'); lbl.colSpan = 4; lbl.textContent = 'Class Average (per Semester)'; semRow.appendChild(lbl);
+    for (let i = 0; i < SEM_COUNT; i++) {
+      const td = document.createElement('td'); td.id = 'avg-s' + (i+1); semRow.appendChild(td);
+    }
+    semRow.appendChild(document.createElement('td'));
+    semRow.appendChild(document.createElement('td'));
+    semRow.appendChild(document.createElement('td'));
+    tfoot.appendChild(semRow);
+
+    const yearRow = document.createElement('tr');
+    const ylbl = document.createElement('td'); ylbl.colSpan = 4; ylbl.textContent = 'Class Average (per Year)'; yearRow.appendChild(ylbl);
+    for (let i = 0; i < SEM_COUNT; i++) {
+      const td = document.createElement('td'); td.id = 'avg-year-s' + (i+1); yearRow.appendChild(td);
+    }
+    yearRow.appendChild(document.createElement('td'));
+    yearRow.appendChild(document.createElement('td'));
+    yearRow.appendChild(document.createElement('td'));
+    tfoot.appendChild(yearRow);
+
+    // Overall class average (total average across all semesters) —
+    // 1 sem entered -> that GPA, 2+ sems -> weighted CGPA, per student,
+    // then averaged across the whole class.
+    const overallRow = document.createElement('tr');
+    const olbl = document.createElement('td'); olbl.colSpan = 4 + SEM_COUNT; olbl.textContent = 'Overall Class Average (CGPA)'; olbl.style.textAlign = 'right'; olbl.style.fontWeight = '700'; overallRow.appendChild(olbl);
+    const oval = document.createElement('td'); oval.id = 'avg-overall'; oval.style.fontWeight = '700'; overallRow.appendChild(oval);
+    overallRow.appendChild(document.createElement('td'));
+    overallRow.appendChild(document.createElement('td'));
+    tfoot.appendChild(overallRow);
+
+    table.appendChild(tfoot);
+    updateGrades();
+  }
+  // Show/hide search bar
+  document.getElementById('searchBar').style.display = 
+    (students.length > 0 && mode === 'main') ? 'block' : 'none';
+}
+
+function hasBacklog(st) { return st.arrear; }
+
+// ============================================================
+// UPDATE GRADES / CGPA
+// ============================================================
+function updateGrades(idx = null) {
+  students.forEach((st, i) => {
+    let pts = 0, cr = 0;
+    if (st.gpas.some(g => g === 0)) {
+      st.cgpa = ''; st.class = '';
+    } else {
+      st.gpas.forEach((g, j) => {
+        if (g != null) {
+          pts += Math.round(g * SEM_CREDITS[j] * 100) / 100;
+          cr += SEM_CREDITS[j];
+        }
+      });
+      const rawCgpa = pts / cr;
+      const threeDec = Math.floor(rawCgpa * 1000) / 1000;
+      st.cgpa = cr ? (Math.round(threeDec * 100) / 100).toFixed(2) : '';
+    }
+
+    if (st.cgpa) {
+      const c = parseFloat(st.cgpa);
+      if (c > 8.5 && !hasBacklog(st)) st.class = 'First Class with Distinction';
+      else if (c > 6.5) st.class = 'First Class';
+      else st.class = 'Second Class';
+    } else { st.class = ''; }
+
+    if (idx === null || idx === i) {
+      const cgEl = document.getElementById('cgpa-' + i); if (cgEl) cgEl.textContent = st.cgpa;
+      const clEl = document.getElementById('class-' + i); if (clEl) clEl.textContent = st.class;
+    }
+  });
+
+  for (let i = 0; i < SEM_COUNT; i++) {
+    const vals = students.map(st => st.gpas[i]).filter(v => v != null && v !== 0);
+    const td = document.getElementById('avg-s' + (i+1));
+    if (td) td.textContent = vals.length ? (vals.reduce((a,b) => a+b, 0) / vals.length).toFixed(2) : '';
+  }
+
+  const yearPairs = [[0,1],[2,3],[4,5],[6,7]];
+  yearPairs.forEach(pair => {
+    const all = [];
+    students.forEach(st => {
+      pair.forEach(idx => { if (st.gpas[idx] != null && st.gpas[idx] !== 0) all.push(st.gpas[idx]); });
+    });
+    const avg = all.length ? (all.reduce((a,b) => a+b, 0) / all.length).toFixed(2) : '';
+    const td1 = document.getElementById('avg-year-s' + (pair[0]+1));
+    const td2 = document.getElementById('avg-year-s' + (pair[1]+1));
+    if (td1) td1.textContent = avg;
+    if (td2) td2.textContent = '';
+  });
+
+  const overallEl = document.getElementById('avg-overall');
+  if (overallEl) overallEl.textContent = calcClassAverage();
+}
+
+// ============================================================
+// CREDITS EDITOR
+// ============================================================
+function editCredits() {
+  for (let i = 0; i < SEM_COUNT; i++) {
+    let val = prompt(`Enter credits for Semester ${i+1}:`, SEM_CREDITS[i] || '');
+    if (val === null) return;
+    val = parseInt(val);
+    if (isNaN(val) || val <= 0) { alert("Enter a valid number for credits."); i--; }
+    else { SEM_CREDITS[i] = val; }
+  }
+  save();
+  renderTable();
+  alert("Semester credits updated successfully!");
+}
+
+// ============================================================
+// PRINT FUNCTIONS
+// ============================================================
+document.getElementById('printBtn').onclick = () => {
+  for (let s = 1; s <= SEM_COUNT; s++) {
+    if (!students.some(st => st.gpas[s-1] != null))
+      table.querySelectorAll(`[data-sem='${s}']`).forEach(td => td.classList.add('hidden-col'));
+  }
+  window.print();
+  for (let s = 1; s <= SEM_COUNT; s++) {
+    table.querySelectorAll(`[data-sem='${s}']`).forEach(td => {
+      td.style.display = '';
+    });
+  }
+};
+// ---- Print Without / With Backlog ----
+function printByBacklog(targetMode) {
+  const prevMode = mode;          // remember which tab user was on
+  setMode(targetMode);            // switch + re-render filtered list
+  document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.remove('show'));
+
+  // hide semester columns that have no data at all
+  for (let s = 1; s <= SEM_COUNT; s++) {
+    if (!students.some(st => st.gpas[s-1] != null))
+      table.querySelectorAll(`[data-sem='${s}']`).forEach(td => td.classList.add('hidden-col'));
+  }
+
+  window.print();
+
+  // restore columns and the user's original tab
+  for (let s = 1; s <= SEM_COUNT; s++) {
+    table.querySelectorAll(`[data-sem='${s}']`).forEach(td => {
+      td.classList.remove('hidden-col');
+      td.style.display = '';
+    });
+  }
+  setMode(prevMode);
+}
+
+document.getElementById('printWithoutBtn').onclick = () => printByBacklog('without');
+document.getElementById('printWithBtn').onclick    = () => printByBacklog('with');
+// ============================================================
+// PRINT BY YEAR (First Year = Sem 1-2, Second Year = Sem 1-4)
+// Page 1: tick / cross status.  Page 2: actual values.
+// ============================================================
+function printYear(numSems, yearLabel) {
+  const TICK  = '&#10004;';   // ✔
+  const CROSS = '&#10008;';   // ✘
+
+  // A semester counts as "done" only if a GPA exists and is not 0.
+  const semDone = (st, i) => st.gpas[i] != null && st.gpas[i] !== '' && Number(st.gpas[i]) !== 0;
+  // CGPA is a tick only when every semester of the year is a tick.
+  const allDone = st => Array.from({length: numSems}, (_, i) => semDone(st, i)).every(Boolean);
+
+  const style = `
+    <style>
+      body{font-family:Arial;margin:20px}
+      h2,h3{text-align:center;margin:4px}
+      table{width:100%;border-collapse:collapse;font-size:11px}
+      th,td{border:1px solid #000;padding:5px;text-align:center}
+      th{background:#dce8f7;font-weight:600}
+      .name{text-align:left}
+      .cgpa{background:#e0f7fa;font-weight:700}
+      .tick{color:#087f23;font-weight:700;font-size:14px}
+      .cross{color:#c62828;font-weight:700;font-size:14px}
+      .page{page-break-after:always}
+      .page:last-child{page-break-after:auto}
+      @page{size:A4 landscape;margin:10mm}
+    </style>`;
+
+  const header = title => `
+    <h2>Velammal Engineering College</h2>
+    <h3>${document.getElementById('deptHeader').textContent}</h3>
+    <h3>${document.getElementById('batchYear').textContent}</h3>
+    <h3>${title}</h3>
+    <br>`;
+
+  const thead = `
+    <thead>
+      <tr>
+        <th>S.No</th><th>Reg No</th><th>Name</th><th>Sec</th>
+        ${Array.from({length: numSems}, (_, i) => `<th>Sem ${i+1}</th>`).join('')}
+        <th>CGPA</th>
+      </tr>
+    </thead>`;
+
+  // ---------- PAGE 1: tick / cross ----------
+  let page1 = `<div class="page">${header(yearLabel + ' &ndash; Status')}<table>${thead}<tbody>`;
+  students.forEach(st => {
+    page1 += `<tr>
+      <td>${st.s_no}</td>
+      <td>${st.reg_no}</td>
+      <td class="name">${st.name}</td>
+      <td>${st.section}</td>
+      ${Array.from({length: numSems}, (_, i) =>
+        semDone(st, i)
+          ? `<td class="tick">${TICK}</td>`
+          : `<td class="cross">${CROSS}</td>`).join('')}
+      ${allDone(st)
+        ? `<td class="tick">${TICK}</td>`
+        : `<td class="cross">${CROSS}</td>`}
+    </tr>`;
+  });
+  page1 += '</tbody></table></div>';
+
+  // ---------- PAGE 2: actual values ----------
+  let page2 = `<div class="page">${header(yearLabel + ' &ndash; Values')}<table>${thead}<tbody>`;
+  students.forEach(st => {
+    page2 += `<tr>
+      <td>${st.s_no}</td>
+      <td>${st.reg_no}</td>
+      <td class="name">${st.name}</td>
+      <td>${st.section}</td>
+      ${Array.from({length: numSems}, (_, i) =>
+        `<td>${semDone(st, i) ? st.gpas[i] : 0}</td>`).join('')}
+      <td class="cgpa">${allDone(st) ? calcCgpaUpTo(st, numSems) : 0}</td>
+    </tr>`;
+  });
+  page2 += '</tbody></table></div>';
+
+  const w = window.open('');
+  w.document.write(style + page1 + page2);
+  w.document.close();
+  w.focus();
+  w.print();
+  w.close();
+}
+
+document.getElementById('printYear1Btn').onclick = () => printYear(2, 'First Year');
+document.getElementById('printYear2Btn').onclick = () => printYear(4, 'Second Year');
+document.getElementById('printYear3Btn').onclick = () => printYear(6, 'Third Year');
+document.getElementById('printYear4Btn').onclick = () => printYear(8, 'Fourth Year');
+
+// ============================================================
+// PRINT BY YEAR — ONLY THAT YEAR'S SEMESTER COLUMNS
+// Displays only startSem..endSem as columns, but CGPA/tick logic
+// is calculated cumulatively using Sem 1 through endSem (same
+// formula as printYear), matching what an exam-year result sheet
+// for that specific year should show.
+// ============================================================
+function printYearOnly(startSem, endSem, yearLabel) {
+  const TICK  = '&#10004;';   // ✔
+  const CROSS = '&#10008;';   // ✘
+
+  // A semester counts as "done" only if a GPA exists and is not 0.
+  const semDone = (st, i) => st.gpas[i] != null && st.gpas[i] !== '' && Number(st.gpas[i]) !== 0;
+  // CGPA tick requires EVERY semester from 1 through endSem to be done
+  // (cumulative), not just the semesters being displayed.
+  const allDone = st => Array.from({length: endSem}, (_, i) => semDone(st, i)).every(Boolean);
+
+  const displayCount = endSem - startSem + 1;
+
+  const style = `
+    <style>
+      body{font-family:Arial;margin:20px}
+      h2,h3{text-align:center;margin:4px}
+      table{width:100%;border-collapse:collapse;font-size:11px}
+      th,td{border:1px solid #000;padding:5px;text-align:center}
+      th{background:#dce8f7;font-weight:600}
+      .name{text-align:left}
+      .cgpa{background:#e0f7fa;font-weight:700}
+      .tick{color:#087f23;font-weight:700;font-size:14px}
+      .cross{color:#c62828;font-weight:700;font-size:14px}
+      .page{page-break-after:always}
+      .page:last-child{page-break-after:auto}
+      @page{size:A4 landscape;margin:10mm}
+    </style>`;
+
+  const header = title => `
+    <h2>Velammal Engineering College</h2>
+    <h3>${document.getElementById('deptHeader').textContent}</h3>
+    <h3>${document.getElementById('batchYear').textContent}</h3>
+    <h3>${title}</h3>
+    <br>`;
+
+  const thead = `
+    <thead>
+      <tr>
+        <th>S.No</th><th>Reg No</th><th>Name</th><th>Sec</th>
+        ${Array.from({length: displayCount}, (_, i) => `<th>Sem ${startSem + i}</th>`).join('')}
+        <th>CGPA</th>
+      </tr>
+    </thead>`;
+
+  // ---------- PAGE 1: tick / cross ----------
+  let page1 = `<div class="page">${header(yearLabel + ' &ndash; Status')}<table>${thead}<tbody>`;
+  students.forEach(st => {
+    page1 += `<tr>
+      <td>${st.s_no}</td>
+      <td>${st.reg_no}</td>
+      <td class="name">${st.name}</td>
+      <td>${st.section}</td>
+      ${Array.from({length: displayCount}, (_, i) => {
+        const semIdx = startSem - 1 + i;
+        return semDone(st, semIdx)
+          ? `<td class="tick">${TICK}</td>`
+          : `<td class="cross">${CROSS}</td>`;
+      }).join('')}
+      ${allDone(st)
+        ? `<td class="tick">${TICK}</td>`
+        : `<td class="cross">${CROSS}</td>`}
+    </tr>`;
+  });
+  page1 += '</tbody></table></div>';
+
+  // ---------- PAGE 2: actual values ----------
+  let page2 = `<div class="page">${header(yearLabel + ' &ndash; Values')}<table>${thead}<tbody>`;
+  students.forEach(st => {
+    page2 += `<tr>
+      <td>${st.s_no}</td>
+      <td>${st.reg_no}</td>
+      <td class="name">${st.name}</td>
+      <td>${st.section}</td>
+      ${Array.from({length: displayCount}, (_, i) => {
+        const semIdx = startSem - 1 + i;
+        return `<td>${semDone(st, semIdx) ? st.gpas[semIdx] : 0}</td>`;
+      }).join('')}
+      <td class="cgpa">${allDone(st) ? calcCgpaUpTo(st, endSem) : 0}</td>
+    </tr>`;
+  });
+  page2 += '</tbody></table></div>';
+
+  const w = window.open('');
+  w.document.write(style + page1 + page2);
+  w.document.close();
+  w.focus();
+  w.print();
+  w.close();
+}
+
+document.getElementById('printExamYear1Btn').onclick = () => printYearOnly(1, 2, 'First Year Exam');
+document.getElementById('printExamYear2Btn').onclick = () => printYearOnly(3, 4, 'Second Year Exam');
+document.getElementById('printExamYear3Btn').onclick = () => printYearOnly(5, 6, 'Third Year Exam');
+document.getElementById('printExamYear4Btn').onclick = () => printYearOnly(7, 8, 'Fourth Year Exam');
+document.getElementById('printSemBtn').onclick = () => {
+  const upToSem = parseInt(document.getElementById('semSelect').value);
+  
+  let html = `
+    <style>
+      body{font-family:Arial;margin:20px}
+      h2,h3{text-align:center;margin:4px}
+      table{width:100%;border-collapse:collapse;font-size:11px}
+      th,td{border:1px solid #000;padding:5px;text-align:center}
+      th{background:#dce8f7;font-weight:600}
+      .name{text-align:left}
+      .cgpa{background:#e0f7fa;font-weight:700}
+      .avg{background:#fff9c4;font-weight:700}
+      @page{size:A4 landscape;margin:10mm}
+    </style>
+    <h2>Velammal Engineering College</h2>
+    <h3>${document.getElementById('deptHeader').textContent}</h3>
+    <h3>${document.getElementById('batchYear').textContent}</h3>
+    <br>
+    <table>
+      <thead>
+        <tr>
+          <th>S.No</th>
+          <th>Reg No</th>
+          <th>Name</th>
+          <th>Section</th>
+          ${Array.from({length: upToSem}, (_, i) => `<th>Sem ${i+1}</th>`).join('')}
+          <th>CGPA</th>
+          <th>Class</th>
+          <th>Arrear</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+  students.forEach(st => {
+    const cgpa = upToSem === SEM_COUNT ? (st.cgpa || '') : calcCgpaUpTo(st, upToSem);
+    const cls = upToSem === SEM_COUNT ? (st.class || '') : calcClassUpTo(st, upToSem);
+    html += `<tr>
+      <td>${st.s_no}</td>
+      <td>${st.reg_no}</td>
+      <td class="name">${st.name}</td>
+      <td>${st.section}</td>
+      ${Array.from({length: upToSem}, (_, i) => `<td>${st.gpas[i] ?? ''}</td>`).join('')}
+      <td class="cgpa">${cgpa}</td>
+      <td>${cls}</td>
+      <td>${st.arrear ? 'Yes' : 'No'}</td>
+    </tr>`;
+  });
+const totalAverage = calcClassAverageUpTo(upToSem);
+
+html += `
+<tr>
+    <td colspan="${4 + upToSem + 1}" style="text-align:right;font-weight:bold;">
+        Total Average
+    </td>
+    <td class="avg" style="font-weight:bold;background:#fff9c4;">
+        ${totalAverage}
+    </td>
+    <td colspan="2"></td>
+</tr>`;
+  html += '</tbody></table>';
+
+  const w = window.open('');
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+  w.print();
+  w.close();
+};
+
+// Determine class rank (Rank 1 and Rank 2 only, based on highest CGPA).
+function computeTopTwoRanks() {
+  const withCgpa = students
+    .map((st, i) => ({ i, cgpa: parseFloat(st.cgpa) }))
+    .filter(o => !isNaN(o.cgpa));
+  withCgpa.sort((a, b) => b.cgpa - a.cgpa);
+
+  const ranks = {};
+  if (withCgpa.length > 0) ranks[withCgpa[0].i] = 1;
+  if (withCgpa.length > 1) ranks[withCgpa[1].i] = 2;
+  return ranks;
+}
+
+document.getElementById('summaryBtn').onclick = () => {
+  let d=0, f=0, s=0;
+  students.forEach(st => {
+    if (st.class === 'First Class with Distinction') d++;
+    else if (st.class === 'First Class') f++;
+    else if (st.class === 'Second Class') s++;
+  });
+
+  const ranks = computeTopTwoRanks();
+  const classAvg = calcClassAverage();
+
+  let html = `
+    <style>
+      body{font-family:Arial;margin:20px}
+      h2,h3{text-align:center;margin:4px}
+      table{width:100%;border-collapse:collapse;font-size:12px;margin-top:14px}
+      th,td{border:1px solid #000;padding:6px;text-align:center}
+      th{background:#dce8f7;font-weight:600}
+      .name{text-align:left}
+      .rank{background:#ffe0b2;font-weight:700}
+      .classAvgRow td{background:#fff9c4;font-weight:700;text-align:right;padding-right:12px}
+      .totalsTable{max-width:360px;margin:14px 0 0 0}
+      .totalsTable td:last-child{font-weight:700}
+      .rankTitle{margin-top:22px}
+      @page{size:A4 landscape;margin:10mm}
+    </style>
+    <h2>Velammal Engineering College</h2>
+    <h3>${document.getElementById('deptHeader').textContent}</h3>
+    <h3>${document.getElementById('batchYear').textContent}</h3>
+    <h3>Class Summary</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>S.No</th>
+          <th>Reg No</th>
+          <th>Name</th>
+          <th>Class</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+
+  students.forEach(st => {
+    html += `<tr>
+      <td>${st.s_no}</td>
+      <td>${st.reg_no}</td>
+      <td class="name">${st.name}</td>
+      <td>${st.class || ''}</td>
+    </tr>`;
+  });
+
+  html += `
+        <tr class="classAvgRow">
+          <td colspan="3">Class Average CGPA</td>
+          <td>${classAvg}</td>
+        </tr>
+      </tbody>
+    </table>`;
+
+  // Separate table: top 2 ranked students only (S.No here is a plain
+  // 1, 2, 3... sequence for the toppers list, not the roster S.No)
+  const topTwo = students
+    .map((st, i) => ({ st, rank: ranks[i] }))
+    .filter(o => o.rank)
+    .sort((a, b) => a.rank - b.rank);
+
+  if (topTwo.length) {
+    html += `
+      <h3 class="rankTitle">Toppers</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>S.No</th>
+            <th>Reg No</th>
+            <th>Name</th>
+            <th>CGPA</th>
+            <th>Class</th>
+            <th>Rank</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+    topTwo.forEach(({ st, rank }, idx) => {
+      html += `<tr>
+        <td>${idx + 1}</td>
+        <td>${st.reg_no}</td>
+        <td class="name">${st.name}</td>
+        <td>${st.cgpa || ''}</td>
+        <td>${st.class || ''}</td>
+        <td class="rank">${rank}</td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+  }
+
+  // Class distribution counts — placed after the Toppers box
+  html += `
+    <h3 class="rankTitle">Class Distribution</h3>
+    <table class="totalsTable">
+      <thead>
+        <tr><th>S.No</th><th>Category</th><th>Count</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>Distinction</td><td>${d}</td></tr>
+        <tr><td>2</td><td>First Class</td><td>${f}</td></tr>
+        <tr><td>3</td><td>Second Class</td><td>${s}</td></tr>
+      </tbody>
+    </table>`;
+
+  const w = window.open('');
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+  w.print();
+  w.close();
+};
+
+// ============================================================
+// ARREAR POPUP
+// ============================================================
+function openArrearPopup(i, s) {
+  currentArrearStudent = i; currentArrearSemester = s;
+  const st = students[i];
+  document.getElementById('arrearTitle').textContent = `Clearing Arrear — Semester ${s+1}`;
+  document.getElementById('arrearSubtitle').textContent = `${st.name} · Reg No ${st.reg_no}`;
+  document.getElementById('arrearRows').innerHTML = '';
+  addArrearRow();
+  document.getElementById('arrearPopup').style.display = 'flex';
+}
+function closePopup() { document.getElementById('arrearPopup').style.display = 'none'; }
+
+function addArrearRow() {
+  const row = document.createElement('div');
+  row.className = 'arrear-row-card';
+
+  const creditWrap = document.createElement('div');
+  creditWrap.className = 'arrear-field';
+  const creditLabel = document.createElement('label');
+  creditLabel.textContent = 'Credit';
+  const inp = document.createElement('input');
+  inp.type = 'number';
+  inp.min = 1; inp.max = 5; inp.value = 3;
+  inp.className = 'arrear-credit-input';
+  inp.oninput = function() {
+    if (parseInt(this.value) > 5) { this.value = 5; alert('Credit cannot be more than 5!'); }
+    if (parseInt(this.value) < 1) { this.value = 1; }
+    updateArrearLiveStats();
+  };
+  creditWrap.appendChild(creditLabel); creditWrap.appendChild(inp);
+
+  const gradeWrap = document.createElement('div');
+  gradeWrap.className = 'arrear-field';
+  const gradeLabel = document.createElement('label');
+  gradeLabel.textContent = 'Grade';
+  const sel = document.createElement('select');
+  sel.className = 'arrear-grade-select';
+  getGradeScale().GRADES.forEach(g => { const o = document.createElement('option'); o.value=g; o.textContent=g; sel.appendChild(o); });
+  sel.onchange = updateArrearLiveStats;
+  gradeWrap.appendChild(gradeLabel); gradeWrap.appendChild(sel);
+
+  const removeBtn = document.createElement('button');
+  removeBtn.className = 'arrear-remove-btn';
+  removeBtn.title = 'Remove subject';
+  removeBtn.innerHTML = '🗑';
+  removeBtn.onclick = () => { row.remove(); updateArrearLiveStats(); };
+
+  row.appendChild(creditWrap);
+  row.appendChild(gradeWrap);
+  row.appendChild(removeBtn);
+  document.getElementById('arrearRows').appendChild(row);
+  updateArrearLiveStats();
+}
+
+function updateArrearLiveStats() {
+  const rows = document.querySelectorAll('#arrearRows .arrear-row-card');
+  let pts = 0, cr = 0;
+  rows.forEach(row => {
+    const c = parseInt(row.querySelector('.arrear-credit-input').value) || 0;
+    const g = getGradeScale().GRADE_POINTS[row.querySelector('.arrear-grade-select').value];
+    pts += c * g; cr += c;
+  });
+
+  const expected = (currentArrearSemester != null) ? SEM_CREDITS[currentArrearSemester] : 0;
+  const creditLine = document.getElementById('arrearCreditLine');
+  creditLine.textContent = `Credits entered: ${cr} / ${expected || '?'} expected for this semester`;
+  creditLine.className = 'arrear-stat-line ' + (expected && cr === expected ? 'ok' : 'warn');
+
+  const gpaPreview = document.getElementById('arrearGpaPreview');
+  gpaPreview.textContent = cr ? `New Semester GPA: ${(pts/cr).toFixed(2)}` : 'New Semester GPA: —';
+}
+
+function calculateArrearGPA() {
+  const rows = document.querySelectorAll('#arrearRows .arrear-row-card');
+  if (!rows.length) { alert('Add at least one subject.'); return; }
+  let pts=0, cr=0;
+  for (const row of rows) {
+    const c = parseInt(row.querySelector('.arrear-credit-input').value);
+    if (isNaN(c) || c < 1) { alert('Credit must be at least 1'); return; }
+    if (c > 5) { alert('Credit cannot be more than 5!'); return; }
+    const g = getGradeScale().GRADE_POINTS[row.querySelector('.arrear-grade-select').value];
+    pts += c*g; cr += c;
+  }
+  const gpa = (pts/cr).toFixed(2);
+  students[currentArrearStudent].gpas[currentArrearSemester] = parseFloat(gpa);
+  updateGrades(currentArrearStudent);
+  save();
+  closePopup();
+}
+
+// ============================================================
+// DARK MODE
+// ============================================================
+function toggleDark() { document.body.classList.toggle("dark"); }
+function filterStudents(query) {
+  const q = query.toLowerCase();
+  document.querySelectorAll('#gpaTable tbody tr').forEach(row => {
+    const text = row.textContent.toLowerCase();
+    row.style.display = text.includes(q) ? '' : 'none';
+  });
+}
+
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  filterStudents('');
+}
+</script>
+</body>
+</html>
